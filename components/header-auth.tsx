@@ -30,7 +30,7 @@ export async function HeaderAuth() {
     <>
       {(!user || !isTeacher) && (
         <NavLink activeClassName={navLinkActiveClass} className={navLinkClass} href="/student/bookings">
-          予約
+          予約一覧
         </NavLink>
       )}
       {isTeacher && (
