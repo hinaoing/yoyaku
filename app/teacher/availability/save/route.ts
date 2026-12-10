@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { protectedBookingViolations } from "@/lib/availability-bookings";
 import { writeAuditLog } from "@/lib/audit-logs";
-import { validateAvailabilitySlots } from "@/lib/availability-validation";
+import { normalizeAvailabilityTitle, validateAvailabilitySlots } from "@/lib/availability-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/supabase/auth";
 import { formatTokyoDateKey, formatTokyoTimeKey } from "@/lib/time";
@@ -23,15 +23,17 @@ export async function POST(request: Request) {
   const dates = formData.getAll("slotDate");
   const starts = formData.getAll("slotStart");
   const ends = formData.getAll("slotEnd");
+  const titles = formData.getAll("slotTitle");
   const slots: AvailabilityInput[] = [];
 
   for (let index = 0; index < dates.length; index += 1) {
     const availabilityDate = ensureString(dates[index]);
     const startTime = ensureString(starts[index]);
     const endTime = ensureString(ends[index]);
+    const title = normalizeAvailabilityTitle(ensureString(titles[index] ?? null));
 
     if (availabilityDate && startTime && endTime) {
-      slots.push({ availability_date: availabilityDate, start_time: startTime, end_time: endTime });
+      slots.push({ availability_date: availabilityDate, start_time: startTime, end_time: endTime, title });
     }
   }
 
@@ -95,7 +97,8 @@ export async function POST(request: Request) {
         teacher_id: user.id,
         availability_date: slot.availability_date,
         start_time: slot.start_time,
-        end_time: slot.end_time
+        end_time: slot.end_time,
+        title: normalizeAvailabilityTitle(slot.title)
       }))
     );
 

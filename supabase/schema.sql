@@ -49,8 +49,10 @@ create table public.date_availability (
   availability_date date not null,
   start_time time not null,
   end_time time not null,
+  title text,
   created_at timestamptz not null default now(),
   check (start_time < end_time),
+  check (char_length(coalesce(title, '')) <= 50),
   unique (teacher_id, availability_date, start_time, end_time)
 );
 

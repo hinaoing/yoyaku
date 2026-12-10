@@ -23,7 +23,7 @@ export default async function AvailabilityPage({ searchParams }: AvailabilityPag
   const [{ data: availability }, { data: bookedLessons }] = await Promise.all([
     supabase
       .from("date_availability")
-      .select("id, teacher_id, availability_date, start_time, end_time")
+      .select("id, teacher_id, availability_date, start_time, end_time, title")
       .eq("teacher_id", user.id)
       .gte("availability_date", currentMonthStart)
       .lte("availability_date", nextMonthEnd)
@@ -41,7 +41,7 @@ export default async function AvailabilityPage({ searchParams }: AvailabilityPag
 
   const errorMessage =
     error === "invalid"
-      ? "時間帯が重複しているか、過去または開始時間が30分単位ではない時間が含まれています。"
+      ? "時間帯が重複しているか、過去・30分単位以外の時間、または50文字を超えるタイトルが含まれています。"
       : error === "booked"
         ? "予約済みのレッスンを含む空き時間は削除・変更できません。先に予約をキャンセルしてください。"
       : error

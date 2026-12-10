@@ -17,7 +17,7 @@ import {
   formatTokyoTimeKey
 } from "@/lib/time";
 import { protectedBookingViolations } from "@/lib/availability-bookings";
-import { validateAvailabilitySlots } from "@/lib/availability-validation";
+import { normalizeAvailabilityTitle, validateAvailabilitySlots } from "@/lib/availability-validation";
 import type { AvailabilityInput } from "@/lib/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole, requireUser } from "@/lib/supabase/auth";
@@ -240,7 +240,8 @@ export async function upsertDateAvailability(
         teacher_id: user.id,
         availability_date: slot.availability_date,
         start_time: slot.start_time,
-        end_time: slot.end_time
+        end_time: slot.end_time,
+        title: normalizeAvailabilityTitle(slot.title)
       }))
     );
 
@@ -268,15 +269,17 @@ export async function saveDateAvailability(formData: FormData) {
   const dates = formData.getAll("slotDate");
   const starts = formData.getAll("slotStart");
   const ends = formData.getAll("slotEnd");
+  const titles = formData.getAll("slotTitle");
   const slots: AvailabilityInput[] = [];
 
   for (let index = 0; index < dates.length; index += 1) {
     const availabilityDate = ensureTime(dates[index]);
     const startTime = ensureTime(starts[index]);
     const endTime = ensureTime(ends[index]);
+    const title = normalizeAvailabilityTitle(ensureTime(titles[index] ?? null));
 
     if (availabilityDate && startTime && endTime) {
-      slots.push({ availability_date: availabilityDate, start_time: startTime, end_time: endTime });
+      slots.push({ availability_date: availabilityDate, start_time: startTime, end_time: endTime, title });
     }
   }
 

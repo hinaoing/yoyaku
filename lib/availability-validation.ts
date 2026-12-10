@@ -1,3 +1,4 @@
+import { MAX_AVAILABILITY_TITLE_LENGTH } from "@/lib/constants";
 import { isFutureAvailabilitySlot, parseTimeToMinutes } from "@/lib/time";
 import type { AvailabilityInput } from "@/lib/types";
 
@@ -6,7 +7,7 @@ export type AvailabilityValidationSlot = AvailabilityInput & {
 };
 
 export type AvailabilityValidationIssue = {
-  code: "invalid-date" | "invalid-time" | "out-of-range" | "time-order" | "past-start" | "duplicate" | "overlap";
+  code: "invalid-date" | "invalid-time" | "out-of-range" | "time-order" | "past-start" | "title-too-long" | "duplicate" | "overlap";
   key?: string;
   message: string;
 };
@@ -22,6 +23,11 @@ const HALF_HOUR_TIME_PATTERN = /^([01]\d|2[0-3]):(00|30)$/;
 
 export function isHalfHourTimeValue(value: string) {
   return HALF_HOUR_TIME_PATTERN.test(value);
+}
+
+export function normalizeAvailabilityTitle(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function validateAvailabilitySlots(
@@ -58,6 +64,15 @@ export function validateAvailabilitySlots(
     if (!isFutureAvailabilitySlot(slot.availability_date, slot.start_time, now)) {
       issues.push({ code: "past-start", key: slot.key, message: "過去の時間は設定できません。" });
       continue;
+    }
+
+    const title = normalizeAvailabilityTitle(slot.title);
+    if (title && Array.from(title).length > MAX_AVAILABILITY_TITLE_LENGTH) {
+      issues.push({
+        code: "title-too-long",
+        key: slot.key,
+        message: `タイトルは${MAX_AVAILABILITY_TITLE_LENGTH}文字以内で入力してください。`
+      });
     }
 
     validByDate.set(slot.availability_date, [...(validByDate.get(slot.availability_date) ?? []), slot]);

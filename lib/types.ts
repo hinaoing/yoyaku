@@ -39,6 +39,7 @@ export type DateAvailability = {
   availability_date: string;
   start_time: string;
   end_time: string;
+  title?: string | null;
 };
 
 export type Booking = {
@@ -56,10 +57,12 @@ export type Slot = {
   startsAt: string;
   endsAt: string;
   weekday: number;
+  title?: string | null;
 };
 
 export type AvailabilityInput = {
   availability_date: string;
   start_time: string;
   end_time: string;
+  title?: string | null;
 };

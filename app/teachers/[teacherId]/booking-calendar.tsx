@@ -114,6 +114,11 @@ export function BookingCalendar({ dates, nextMonthStart, slots, teacherId, today
                   <p className="font-medium text-ink">
                     {formatTimeJa(slot.startsAt)} - {formatTimeJa(slot.endsAt)}
                   </p>
+                  {slot.title ? (
+                    <p className="mt-1.5 inline-block max-w-full break-words rounded-md bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 ring-1 ring-inset ring-amber-200/80">
+                      {slot.title}
+                    </p>
+                  ) : null}
                   {viewerRole === "student" ? (
                     <BookingButton endsAt={slot.endsAt} startsAt={slot.startsAt} teacherId={teacherId} />
                   ) : (

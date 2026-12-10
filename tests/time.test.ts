@@ -5,7 +5,7 @@ import {
   isFutureAvailabilitySlot,
   tokyoDateTimeToUtcIso
 } from "@/lib/time";
-import { validateAvailabilitySlots } from "@/lib/availability-validation";
+import { normalizeAvailabilityTitle, validateAvailabilitySlots } from "@/lib/availability-validation";
 import { protectedBookingViolations, slotContainsBooking } from "@/lib/availability-bookings";
 import { isJapanHoliday } from "@/lib/japan-holidays";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -190,6 +190,29 @@ describe("generateSlotsFromDateAvailability", () => {
 
     expect(slots).toHaveLength(0);
   });
+
+  it("carries trimmed slot title and normalizes blank titles to null", () => {
+    const now = new Date("2026-05-04T00:00:00+09:00");
+    const availability: DateAvailability[] = [
+      {
+        teacher_id: "teacher-1",
+        availability_date: "2026-05-04",
+        start_time: "18:00",
+        end_time: "18:25",
+        title: "  C様 予約予定  "
+      },
+      {
+        teacher_id: "teacher-1",
+        availability_date: "2026-05-04",
+        start_time: "19:00",
+        end_time: "19:25",
+        title: "   "
+      }
+    ];
+    const slots = generateSlotsFromDateAvailability(availability, [], now);
+
+    expect(slots.map((slot) => slot.title)).toEqual(["C様 予約予定", null]);
+  });
 });
 
 describe("availability validation", () => {
@@ -264,6 +287,25 @@ describe("availability validation", () => {
         [booking]
       )
     ).toEqual([]);
+  });
+
+  it("validates optional availability titles up to 50 characters", () => {
+    expect(normalizeAvailabilityTitle("  C様 予約予定  ")).toBe("C様 予約予定");
+    expect(normalizeAvailabilityTitle("   ")).toBeNull();
+
+    expect(
+      validateAvailabilitySlots(
+        [{ availability_date: "2026-06-22", start_time: "18:00", end_time: "18:25", title: "あ".repeat(50) }],
+        options
+      )
+    ).toEqual([]);
+
+    expect(
+      validateAvailabilitySlots(
+        [{ availability_date: "2026-06-22", start_time: "18:00", end_time: "18:25", title: "あ".repeat(51) }],
+        options
+      )
+    ).toContainEqual(expect.objectContaining({ code: "title-too-long" }));
   });
 });
 

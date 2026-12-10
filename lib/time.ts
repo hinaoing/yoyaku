@@ -191,6 +191,7 @@ export function generateSlotsFromDateAvailability(
     const startMinutes = parseTimeToMinutes(rule.start_time);
     const endMinutes = parseTimeToMinutes(rule.end_time);
     const weekday = getWeekdayFromDateKey(rule.availability_date);
+    const title = rule.title?.trim() || null;
 
     if (startMinutes % BOOKING_START_INTERVAL_MINUTES !== 0 || endMinutes <= startMinutes) {
       continue;
@@ -208,7 +209,7 @@ export function generateSlotsFromDateAvailability(
         continue;
       }
 
-      slots.push({ startsAt, endsAt, weekday });
+      slots.push({ startsAt, endsAt, weekday, title });
     }
   }
 

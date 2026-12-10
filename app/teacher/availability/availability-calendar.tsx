@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { bookingTimeKey, slotContainsBooking, type AvailabilityBooking } from "@/lib/availability-bookings";
 import { availabilityIssueMessages, validateAvailabilitySlots } from "@/lib/availability-validation";
-import { BOOKING_START_INTERVAL_MINUTES, LESSON_DURATION_MINUTES } from "@/lib/constants";
+import { BOOKING_START_INTERVAL_MINUTES, LESSON_DURATION_MINUTES, MAX_AVAILABILITY_TITLE_LENGTH } from "@/lib/constants";
 import {
   BlankDayCell,
   MonthTab,
@@ -22,6 +22,7 @@ type Row = {
   availability_date: string;
   start_time: string;
   end_time: string;
+  title: string;
 };
 
 type AvailabilityCalendarProps = {
@@ -55,7 +56,8 @@ export function AvailabilityCalendar({
       key: slot.id ?? `${slot.availability_date}-${slot.start_time}-${slot.end_time}`,
       availability_date: slot.availability_date,
       start_time: slot.start_time.slice(0, 5),
-      end_time: slot.end_time.slice(0, 5)
+      end_time: slot.end_time.slice(0, 5),
+      title: slot.title ?? ""
     }))
   );
   const [selectedDate, setSelectedDate] = useState(() => dates.find((date) => date >= todayKey) ?? dates[0] ?? "");
@@ -108,13 +110,14 @@ export function AvailabilityCalendar({
           key: `${date}-${crypto.randomUUID()}`,
           availability_date: date,
           start_time: startTime,
-          end_time: endTime
+          end_time: endTime,
+          title: ""
         }
       ];
     });
   }
 
-  function updateRow(key: string, field: "start_time" | "end_time", value: string) {
+  function updateRow(key: string, field: "start_time" | "end_time" | "title", value: string) {
     setRows((current) =>
       current.map((row) => {
         if (row.key !== key) {
@@ -156,6 +159,7 @@ export function AvailabilityCalendar({
           <input name="slotDate" type="hidden" value={row.availability_date} />
           <input name="slotStart" type="hidden" value={row.start_time} />
           <input name="slotEnd" type="hidden" value={row.end_time} />
+          <input name="slotTitle" type="hidden" value={row.title} />
         </div>
       ))}
 
@@ -319,7 +323,7 @@ type DayEditorProps = {
   lockedBookings: AvailabilityBooking[];
   onAdd: (date: string) => void;
   onRemove: (key: string) => void;
-  onUpdate: (key: string, field: "start_time" | "end_time", value: string) => void;
+  onUpdate: (key: string, field: "start_time" | "end_time" | "title", value: string) => void;
   rows: Row[];
   selectedDate: string;
   todayKey: string;
@@ -397,7 +401,7 @@ type SlotEditorProps = {
   invalid: boolean;
   locked: boolean;
   onRemove: (key: string) => void;
-  onUpdate: (key: string, field: "start_time" | "end_time", value: string) => void;
+  onUpdate: (key: string, field: "start_time" | "end_time" | "title", value: string) => void;
   row: Row;
   todayKey: string;
 };
@@ -405,18 +409,22 @@ type SlotEditorProps = {
 function SlotEditor({ currentTime, defaultStartTime, invalid, locked, onRemove, onUpdate, row, todayKey }: SlotEditorProps) {
   const editable = isEditableSlot(row, todayKey, currentTime) && !locked;
   const minTime = row.availability_date === todayKey ? defaultStartTime : undefined;
+  const trimmedTitle = row.title.trim();
 
   if (!editable) {
     return (
       <div className="rounded-md bg-sumi/[0.06] px-3 py-2 text-sm text-sumi/45">
-        {row.start_time}-{row.end_time}
-        {locked ? <span className="ml-2 rounded-full bg-matcha/10 px-2 py-0.5 text-xs font-medium text-matcha">予約済み</span> : null}
+        <div>
+          {row.start_time}-{row.end_time}
+          {locked ? <span className="ml-2 rounded-full bg-matcha/10 px-2 py-0.5 text-xs font-medium text-matcha">予約済み</span> : null}
+        </div>
+        {trimmedTitle ? <p className="mt-1 break-words text-xs text-sumi/65">{trimmedTitle}</p> : null}
       </div>
     );
   }
 
   return (
-    <div className={invalid ? "rounded-lg border border-sakura/30 bg-sakura/[0.04] p-3" : "rounded-lg border border-ink/10 bg-white p-3"}>
+    <div className={invalid ? "space-y-2.5 rounded-lg border border-sakura/30 bg-sakura/[0.04] p-3" : "space-y-2.5 rounded-lg border border-ink/10 bg-white p-3"}>
       <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.375rem] items-end gap-2">
         <label className="grid min-w-0 gap-1 text-xs text-sumi">
           開始
@@ -441,6 +449,17 @@ function SlotEditor({ currentTime, defaultStartTime, invalid, locked, onRemove, 
           <Trash2 size={16} />
         </button>
       </div>
+      <label className="grid gap-1 text-xs text-sumi">
+        タイトル（任意）
+        <input
+          className="h-[36px] w-full rounded-lg border border-ink/15 bg-white px-2.5 text-sm text-ink outline-none ring-matcha/30 transition-all duration-200 placeholder:text-sumi/35 focus:border-matcha/50 focus:ring-4"
+          maxLength={MAX_AVAILABILITY_TITLE_LENGTH}
+          onChange={(event) => onUpdate(row.key, "title", event.target.value)}
+          placeholder="例：C様 予約予定"
+          type="text"
+          value={row.title}
+        />
+      </label>
     </div>
   );
 }
@@ -499,7 +518,8 @@ function protectedRowFromBooking(booking: AvailabilityBooking): Row {
     key: `locked-booking-${booking.starts_at}`,
     availability_date: bookingTime.availability_date,
     start_time: bookingTime.start_time,
-    end_time: bookingTime.end_time
+    end_time: bookingTime.end_time,
+    title: ""
   };
 }
 
